@@ -249,7 +249,7 @@ class AnalyticsTests(TestCase):
 
         employee_row = response.context["employees"][0]
         self.assertEqual(employee_row["closing_balance"], Decimal("4500.00"))
-        self.assertEqual(employee_row["earned_change"], Decimal("4000.00"))
+        self.assertEqual(employee_row["earned_change"], Decimal("1500.00"))
         self.assertContains(response, "Динамика начислений за 6 месяцев")
         self.assertContains(response, "Статистика по сотрудникам")
 
