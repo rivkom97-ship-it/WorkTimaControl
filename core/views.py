@@ -2,6 +2,7 @@ import csv
 from decimal import Decimal
 from datetime import date, datetime, timedelta
 from django.http import HttpResponse
+from django.views.decorators.http import require_POST
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
@@ -113,6 +114,7 @@ def employee_edit(request, employee_id):
     return render(request, "core/employee_form.html", {"form": form, "title": "Изменить сотрудника"})
 
 
+@require_POST
 def employee_archive(request, employee_id):
     employee = get_object_or_404(Employee, id=employee_id)
     employee.is_active = False
@@ -120,6 +122,7 @@ def employee_archive(request, employee_id):
     return redirect("employees")
 
 
+@require_POST
 def employee_restore(request, employee_id):
     employee = get_object_or_404(Employee, id=employee_id)
     employee.is_active = True
