@@ -292,21 +292,21 @@ def payroll(request):
                 safe_spreadsheet_text(row["employee"].name),
                 safe_spreadsheet_text(row["employee"].position),
                 row["shifts_count"],
-                row["opening_balance"],
-                row["earned"],
-                row["advances"],
-                row["payments"],
-                row["closing_balance"],
+                money(row["opening_balance"]),
+                money(row["earned"]),
+                money(row["advances"]),
+                money(row["payments"]),
+                money(row["closing_balance"]),
             ])
         writer.writerow([
             "ИТОГО",
             "",
             totals["shifts_count"],
-            totals["opening_balance"],
-            totals["earned"],
-            totals["advances"],
-            totals["payments"],
-            totals["closing_balance"],
+            money(totals["opening_balance"]),
+            money(totals["earned"]),
+            money(totals["advances"]),
+            money(totals["payments"]),
+            money(totals["closing_balance"]),
         ])
         return response
 
