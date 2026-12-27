@@ -438,3 +438,192 @@ def record_delete(request, record_type, record_id):
         "record_type": record_type,
         "employee": record.employee,
     })
+
+
+def analytics(request):
+    today = timezone.localdate()
+    month = request.GET.get("month", today.strftime("%Y-%m"))
+    try:
+        year, month_num = map(int, month.split("-"))
+        if not 1 <= month_num <= 12:
+            raise ValueError
+        month_start = date(year, month_num, 1)
+    except (ValueError, TypeError):
+        month_start = date(today.year, today.month, 1)
+        month = month_start.strftime("%Y-%m")
+
+    next_month = month_start + timedelta(days=32)
+    month_end = date(next_month.year, next_month.month, 1)
+    previous_month_end = month_start - timedelta(days=1)
+    previous_month_start = date(
+        previous_month_end.year, previous_month_end.month, 1
+    )
+
+    def amount(queryset, field):
+        return queryset.aggregate(total=Sum(field))["total"] or Decimal("0")
+
+    def shift_stats(queryset):
+        result = queryset.aggregate(
+            earned=Sum("salary"),
+            paid_minutes=Sum("paid_minutes"),
+        )
+        return {
+            "earned": result["earned"] or Decimal("0"),
+            "paid_minutes": result["paid_minutes"] or 0,
+            "shifts_count": queryset.count(),
+        }
+
+    period_shifts = Shift.objects.filter(
+        work_date__gte=month_start, work_date__lt=month_end
+    )
+    period_advances = Advance.objects.filter(
+        date__gte=month_start, date__lt=month_end
+    )
+    period_payments = Payment.objects.filter(
+        date__gte=month_start, date__lt=month_end
+    )
+    current_shifts = shift_stats(period_shifts)
+    current_advances = amount(period_advances, "amount")
+    current_payments = amount(period_payments, "amount")
+
+    previous_shifts = shift_stats(Shift.objects.filter(
+        work_date__gte=previous_month_start,
+        work_date__lt=month_start,
+    ))
+    previous_advances = amount(Advance.objects.filter(
+        date__gte=previous_month_start, date__lt=month_start
+    ), "amount")
+    previous_payments = amount(Payment.objects.filter(
+        date__gte=previous_month_start, date__lt=month_start
+    ), "amount")
+
+    previous_earned = amount(
+        Shift.objects.filter(work_date__lt=month_start), "salary"
+    )
+    previous_advance_total = amount(
+        Advance.objects.filter(date__lt=month_start), "amount"
+    )
+    previous_payment_total = amount(
+        Payment.objects.filter(date__lt=month_start), "amount"
+    )
+    opening_balance = (
+        previous_earned - previous_advance_total - previous_payment_total
+    )
+    closing_balance = (
+        opening_balance + current_shifts["earned"]
+        - current_advances - current_payments
+    )
+
+    employees = []
+    for employee in Employee.objects.all().order_by("name"):
+        employee_shifts = Shift.objects.filter(
+            employee=employee,
+            work_date__gte=month_start,
+            work_date__lt=month_end,
+        )
+        employee_stats = shift_stats(employee_shifts)
+        advances = amount(Advance.objects.filter(
+            employee=employee,
+            date__gte=month_start,
+            date__lt=month_end,
+        ), "amount")
+        payments = amount(Payment.objects.filter(
+            employee=employee,
+            date__gte=month_start,
+            date__lt=month_end,
+        ), "amount")
+        old_earned = amount(Shift.objects.filter(
+            employee=employee,
+            work_date__lt=month_start,
+        ), "salary")
+        old_advances = amount(Advance.objects.filter(
+            employee=employee,
+            date__lt=month_start,
+        ), "amount")
+        old_payments = amount(Payment.objects.filter(
+            employee=employee,
+            date__lt=month_start,
+        ), "amount")
+        employee_opening = old_earned - old_advances - old_payments
+
+        old_period_stats = shift_stats(Shift.objects.filter(
+            employee=employee,
+            work_date__gte=previous_month_start,
+            work_date__lt=month_start,
+        ))
+        earned_change = employee_stats["earned"] - old_period_stats["earned"]
+        employees.append({
+            "employee": employee,
+            "shifts_count": employee_stats["shifts_count"],
+            "paid_hours": Decimal(employee_stats["paid_minutes"]) / Decimal("60"),
+            "earned": employee_stats["earned"],
+            "advances": advances,
+            "payments": payments,
+            "cash_out": advances + payments,
+            "opening_balance": employee_opening,
+            "closing_balance": (
+                employee_opening + employee_stats["earned"] - advances - payments
+            ),
+            "previous_earned": old_period_stats["earned"],
+            "earned_change": earned_change,
+            "earned_change_percent": (
+                (earned_change / old_period_stats["earned"] * Decimal("100"))
+                if old_period_stats["earned"] else None
+            ),
+        })
+
+    month_names = [
+        "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+        "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь",
+    ]
+    trend_months = []
+    cursor = month_start
+    for _ in range(6):
+        trend_months.append(cursor)
+        previous_day = cursor - timedelta(days=1)
+        cursor = date(previous_day.year, previous_day.month, 1)
+    trend_months.reverse()
+
+    trend = []
+    for trend_start in trend_months:
+        following = trend_start + timedelta(days=32)
+        trend_end = date(following.year, following.month, 1)
+        stats = shift_stats(Shift.objects.filter(
+            work_date__gte=trend_start, work_date__lt=trend_end
+        ))
+        trend.append({
+            "label": f"{month_names[trend_start.month - 1]} {trend_start.year}",
+            "earned": stats["earned"],
+            "paid_hours": Decimal(stats["paid_minutes"]) / Decimal("60"),
+            "shifts_count": stats["shifts_count"],
+        })
+
+    max_earned = max((item["earned"] for item in trend), default=Decimal("0"))
+    for item in trend:
+        item["bar_width"] = (
+            float(item["earned"] / max_earned * 100) if max_earned else 0
+        )
+
+    return render(request, "core/analytics.html", {
+        "month": month,
+        "month_label": f"{month_names[month_num - 1]} {year}",
+        "employees": employees,
+        "totals": {
+            "shifts_count": current_shifts["shifts_count"],
+            "paid_hours": Decimal(current_shifts["paid_minutes"]) / Decimal("60"),
+            "earned": current_shifts["earned"],
+            "advances": current_advances,
+            "payments": current_payments,
+            "cash_out": current_advances + current_payments,
+            "opening_balance": opening_balance,
+            "closing_balance": closing_balance,
+        },
+        "previous": {
+            "earned": previous_shifts["earned"],
+            "paid_hours": Decimal(previous_shifts["paid_minutes"]) / Decimal("60"),
+            "shifts_count": previous_shifts["shifts_count"],
+            "cash_out": previous_advances + previous_payments,
+        },
+        "earned_change": current_shifts["earned"] - previous_shifts["earned"],
+        "trend": trend,
+    })
