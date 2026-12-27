@@ -1,14 +1,14 @@
 {% extends "core/base.html" %}
 {% block content %}
 
-<h1>{{ employee.name }}</h1>
+<h1>{{ employee.name }}</h1>\n<p class="muted">{{ employee.position|default:"Должность не указана" }} · {% if employee.is_active %}Работает{% else %}В архиве{% endif %}</p>
 <p>
 <a class="btn" href="/employees/">← К сотрудникам</a>
 <a class="btn" href="/employees/{{ employee.id }}/edit/">Изменить сотрудника</a>
 </p>
 
 <div class="cards">
-<div class="card">Ставка за час<div class="number">{{ employee.hourly_rate }} ₽</div></div>
+<div class="card">Должность<div class="number stat-text">{{ employee.position|default:"—" }}</div></div>\n<div class="card">Ставка за час<div class="number">{{ employee.hourly_rate }} ₽</div></div>\n<div class="card">Всего смен<div class="number">{{ shifts_count }}</div></div>\n<div class="card">Оплачено часов<div class="number">{{ paid_hours_total|floatformat:1 }}</div></div>
 <div class="card">Всего начислено<div class="number">{{ earned|floatformat:2 }} ₽</div></div>
 <div class="card">Авансы<div class="number">{{ advance_total|floatformat:2 }} ₽</div></div>
 <div class="card">Выплачено<div class="number">{{ payment_total|floatformat:2 }} ₽</div></div>
