@@ -7,6 +7,7 @@
 <label>Выбери месяц</label>
 <input type="month" name="month" value="{{ month }}">
 <button type="submit">Показать</button>
+<button type="submit" name="export" value="csv">Скачать CSV для Excel</button>
 </form>
 </div>
 
@@ -41,6 +42,17 @@
 {% empty %}
 <tr><td colspan="7">Сотрудников пока нет.</td></tr>
 {% endfor %}
+{% if rows %}
+<tr>
+<th>ИТОГО</th>
+<th>{{ totals.shifts_count }}</th>
+<th>{{ totals.opening_balance|floatformat:2 }} ₽</th>
+<th>{{ totals.earned|floatformat:2 }} ₽</th>
+<th>{{ totals.advances|floatformat:2 }} ₽</th>
+<th>{{ totals.payments|floatformat:2 }} ₽</th>
+<th>{{ totals.closing_balance|floatformat:2 }} ₽</th>
+</tr>
+{% endif %}
 </table>
 </div>
 
