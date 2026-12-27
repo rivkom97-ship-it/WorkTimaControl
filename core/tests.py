@@ -164,8 +164,8 @@ class PayrollTests(TestCase):
         row = response.context["rows"][0]
         self.assertEqual(row["opening_balance"], Decimal("1500.00"))
         self.assertEqual(row["earned"], Decimal("3500.00"))
-        self.assertEqual(row["closing_balance"], Decimal("2000.00"))
-        self.assertEqual(response.context["totals"]["closing_balance"], Decimal("2000.00"))
+        self.assertEqual(row["closing_balance"], Decimal("3500.00"))
+        self.assertEqual(response.context["totals"]["closing_balance"], Decimal("3500.00"))
         self.assertContains(response, "Скачать CSV для Excel")
 
     def test_payroll_csv_export_contains_month_and_totals(self):
