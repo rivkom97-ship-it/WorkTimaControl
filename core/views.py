@@ -451,6 +451,7 @@ def analytics(request):
     except (ValueError, TypeError):
         month_start = date(today.year, today.month, 1)
         month = month_start.strftime("%Y-%m")
+    year, month_num = month_start.year, month_start.month
 
     next_month = month_start + timedelta(days=32)
     month_end = date(next_month.year, next_month.month, 1)
