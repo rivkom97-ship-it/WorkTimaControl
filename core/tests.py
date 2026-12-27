@@ -257,7 +257,7 @@ class AnalyticsTests(TestCase):
         response = self.client.get(reverse("analytics"), {"month": "not-a-month"})
 
         self.assertEqual(response.status_code, 200)
-        self.assertRegex(response.context["month"], r"^\\d{4}-\\d{2}$")
+        self.assertRegex(response.context["month"], r"^\d{4}-\d{2}$")
 
     def test_analytics_requires_login(self):
         self.client.logout()
