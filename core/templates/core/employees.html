@@ -55,9 +55,15 @@
 <a class="btn" href="{% url 'employee_detail' e.id %}">Карточка</a>
 <a class="btn" href="{% url 'employee_edit' e.id %}">Изменить</a>
 {% if e.is_active %}
-<a class="btn" href="{% url 'employee_archive' e.id %}">В архив</a>
+<form method="post" action="{% url 'employee_archive' e.id %}" class="row-action-form">
+{% csrf_token %}
+<button type="submit" class="btn">В архив</button>
+</form>
 {% else %}
-<a class="btn" href="{% url 'employee_restore' e.id %}">Вернуть</a>
+<form method="post" action="{% url 'employee_restore' e.id %}" class="row-action-form">
+{% csrf_token %}
+<button type="submit" class="btn">Вернуть</button>
+</form>
 {% endif %}
 </td>
 </tr>
