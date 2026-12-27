@@ -90,6 +90,32 @@ class EmployeeDirectoryTests(TestCase):
         self.assertContains(response, "Пётр Иванов")
         self.assertNotContains(response, "Иван Петров")
 
+    def test_employee_archive_rejects_get_requests(self):
+        response = self.client.get(
+            reverse("employee_archive", args=[self.worker.id])
+        )
+
+        self.assertEqual(response.status_code, 405)
+        self.worker.refresh_from_db()
+        self.assertTrue(self.worker.is_active)
+
+    def test_employee_archive_and_restore_require_post(self):
+        archive_response = self.client.post(
+            reverse("employee_archive", args=[self.worker.id])
+        )
+
+        self.assertEqual(archive_response.status_code, 302)
+        self.worker.refresh_from_db()
+        self.assertFalse(self.worker.is_active)
+
+        restore_response = self.client.post(
+            reverse("employee_restore", args=[self.worker.id])
+        )
+
+        self.assertEqual(restore_response.status_code, 302)
+        self.worker.refresh_from_db()
+        self.assertTrue(self.worker.is_active)
+
     def test_employee_detail_shows_work_statistics(self):
         Shift.objects.create(
             employee=self.worker,

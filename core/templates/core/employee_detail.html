@@ -1,14 +1,18 @@
 {% extends "core/base.html" %}
 {% block content %}
 
-<h1>{{ employee.name }}</h1>\n<p class="muted">{{ employee.position|default:"Должность не указана" }} · {% if employee.is_active %}Работает{% else %}В архиве{% endif %}</p>
+<h1>{{ employee.name }}</h1>
+<p class="muted">{{ employee.position|default:"Должность не указана" }} · {% if employee.is_active %}Работает{% else %}В архиве{% endif %}</p>
 <p>
-<a class="btn" href="/employees/">← К сотрудникам</a>
+<a class="btn btn-secondary" href="/employees/">← К сотрудникам</a>
 <a class="btn" href="/employees/{{ employee.id }}/edit/">Изменить сотрудника</a>
 </p>
 
 <div class="cards">
-<div class="card">Должность<div class="number stat-text">{{ employee.position|default:"—" }}</div></div>\n<div class="card">Ставка за час<div class="number">{{ employee.hourly_rate }} ₽</div></div>\n<div class="card">Всего смен<div class="number">{{ shifts_count }}</div></div>\n<div class="card">Оплачено часов<div class="number">{{ paid_hours_total|floatformat:1 }}</div></div>
+<div class="card">Должность<div class="number stat-text">{{ employee.position|default:"—" }}</div></div>
+<div class="card">Ставка за час<div class="number">{{ employee.hourly_rate }} ₽</div></div>
+<div class="card">Всего смен<div class="number">{{ shifts_count }}</div></div>
+<div class="card">Оплачено часов<div class="number">{{ paid_hours_total|floatformat:1 }}</div></div>
 <div class="card">Всего начислено<div class="number">{{ earned|floatformat:2 }} ₽</div></div>
 <div class="card">Авансы<div class="number">{{ advance_total|floatformat:2 }} ₽</div></div>
 <div class="card">Выплачено<div class="number">{{ payment_total|floatformat:2 }} ₽</div></div>
@@ -34,8 +38,8 @@
 <td>{{ s.paid_minutes }} мин.</td>
 <td>{{ s.salary }} ₽</td>
 <td>
-<a class="btn" href="/shifts/{{ s.id }}/edit/">Изменить</a>
-<a class="btn" href="/records/shift/{{ s.id }}/delete/">Удалить</a>
+<div class="table-actions"><a class="btn btn-small btn-secondary" href="/shifts/{{ s.id }}/edit/">Изменить</a>
+<a class="btn btn-small btn-danger" href="/records/shift/{{ s.id }}/delete/">Удалить</a></div>
 </td>
 </tr>
 {% empty %}<tr><td colspan="6">Смен пока нет.</td></tr>{% endfor %}
@@ -53,8 +57,8 @@
 <tr>
 <td>{{ a.date|date:"d.m.Y" }}</td><td>{{ a.amount }} ₽</td><td>{{ a.comment|default:"—" }}</td>
 <td>
-<a class="btn" href="/advances/{{ a.id }}/edit/">Изменить</a>
-<a class="btn" href="/records/advance/{{ a.id }}/delete/">Удалить</a>
+<div class="table-actions"><a class="btn btn-small btn-secondary" href="/advances/{{ a.id }}/edit/">Изменить</a>
+<a class="btn btn-small btn-danger" href="/records/advance/{{ a.id }}/delete/">Удалить</a></div>
 </td>
 </tr>
 {% empty %}<tr><td colspan="4">Авансов пока нет.</td></tr>{% endfor %}
@@ -72,8 +76,8 @@
 <tr>
 <td>{{ p.date|date:"d.m.Y" }}</td><td>{{ p.amount }} ₽</td><td>{{ p.comment|default:"—" }}</td>
 <td>
-<a class="btn" href="/payments/{{ p.id }}/edit/">Изменить</a>
-<a class="btn" href="/records/payment/{{ p.id }}/delete/">Удалить</a>
+<div class="table-actions"><a class="btn btn-small btn-secondary" href="/payments/{{ p.id }}/edit/">Изменить</a>
+<a class="btn btn-small btn-danger" href="/records/payment/{{ p.id }}/delete/">Удалить</a></div>
 </td>
 </tr>
 {% empty %}<tr><td colspan="4">Выплат пока нет.</td></tr>{% endfor %}
