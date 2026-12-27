@@ -9,13 +9,46 @@ from .forms import EmployeeForm, ShiftForm, AdvanceForm, PaymentForm
 
 
 def home(request):
+    today = timezone.localdate()
+    month_shifts = Shift.objects.filter(
+        work_date__year=today.year,
+        work_date__month=today.month,
+    )
+    month_advances = Advance.objects.filter(
+        date__year=today.year,
+        date__month=today.month,
+    )
+    month_payments = Payment.objects.filter(
+        date__year=today.year,
+        date__month=today.month,
+    )
+
+    earned_total = Shift.objects.aggregate(total=Sum("salary"))["total"] or Decimal("0")
+    advances_total = Advance.objects.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+    payments_total = Payment.objects.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+
+    month_earned = month_shifts.aggregate(total=Sum("salary"))["total"] or Decimal("0")
+    month_advances_total = month_advances.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+    month_payments_total = month_payments.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+
     return render(request, "core/home.html", {
         "employees_count": Employee.objects.filter(is_active=True).count(),
         "shifts_count": Shift.objects.count(),
         "advances_count": Advance.objects.count(),
         "payments_count": Payment.objects.count(),
+        "earned_total": earned_total,
+        "advances_total": advances_total,
+        "payments_total": payments_total,
+        "debt_total": earned_total - advances_total - payments_total,
+        "month_earned": month_earned,
+        "month_advances": month_advances_total,
+        "month_payments": month_payments_total,
+        "month_balance": month_earned - month_advances_total - month_payments_total,
+        "recent_shifts": Shift.objects.select_related("employee").order_by(
+            "-work_date", "-id"
+        )[:5],
+        "current_month": today.strftime("%m.%Y"),
     })
-
 
 def employee_list(request):
     employees = Employee.objects.all().order_by("name")
