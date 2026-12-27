@@ -185,3 +185,84 @@ class PayrollTests(TestCase):
         self.assertEqual(rows[1][4], "3500.00")
         self.assertEqual(rows[-1][0], "ИТОГО")
         self.assertEqual(rows[-1][4], "3500.00")
+
+
+class AnalyticsTests(TestCase):
+    def setUp(self):
+        user = User.objects.create_user(username="analytics-user", password="test-password")
+        self.client.force_login(user)
+        self.employee = Employee.objects.create(
+            name="Алексей Смирнов",
+            position="Сварщик",
+            hourly_rate=Decimal("500.00"),
+        )
+
+    def add_shift(self, work_date, salary, paid_minutes):
+        return Shift.objects.create(
+            employee=self.employee,
+            work_date=work_date,
+            start_time=time(9, 0),
+            end_time=time(17, 0),
+            duration_minutes=480,
+            lunch_minutes=60,
+            paid_minutes=paid_minutes,
+            hourly_rate=Decimal("500.00"),
+            salary=Decimal(salary),
+        )
+
+    def test_analytics_calculates_month_totals_and_employee_balance(self):
+        self.add_shift(date(2026, 11, 10), "2500.00", 300)
+        Advance.objects.create(
+            employee=self.employee,
+            date=date(2026, 11, 12),
+            amount=Decimal("200.00"),
+        )
+        Payment.objects.create(
+            employee=self.employee,
+            date=date(2026, 11, 15),
+            amount=Decimal("300.00"),
+        )
+        self.add_shift(date(2026, 12, 10), "4000.00", 480)
+        Advance.objects.create(
+            employee=self.employee,
+            date=date(2026, 12, 12),
+            amount=Decimal("500.00"),
+        )
+        Payment.objects.create(
+            employee=self.employee,
+            date=date(2026, 12, 15),
+            amount=Decimal("1000.00"),
+        )
+
+        response = self.client.get(reverse("analytics"), {"month": "2026-12"})
+
+        self.assertEqual(response.status_code, 200)
+        totals = response.context["totals"]
+        self.assertEqual(totals["earned"], Decimal("4000.00"))
+        self.assertEqual(totals["cash_out"], Decimal("1500.00"))
+        self.assertEqual(totals["paid_hours"], Decimal("8"))
+        self.assertEqual(totals["shifts_count"], 1)
+        self.assertEqual(totals["opening_balance"], Decimal("2000.00"))
+        self.assertEqual(totals["closing_balance"], Decimal("4500.00"))
+        self.assertEqual(response.context["earned_change"], Decimal("1500.00"))
+        self.assertEqual(len(response.context["trend"]), 6)
+
+        employee_row = response.context["employees"][0]
+        self.assertEqual(employee_row["closing_balance"], Decimal("4500.00"))
+        self.assertEqual(employee_row["earned_change"], Decimal("4000.00"))
+        self.assertContains(response, "Динамика начислений за 6 месяцев")
+        self.assertContains(response, "Статистика по сотрудникам")
+
+    def test_analytics_invalid_month_falls_back_to_current_month(self):
+        response = self.client.get(reverse("analytics"), {"month": "not-a-month"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertRegex(response.context["month"], r"^\\d{4}-\\d{2}$")
+
+    def test_analytics_requires_login(self):
+        self.client.logout()
+
+        response = self.client.get(reverse("analytics"))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response.url)
