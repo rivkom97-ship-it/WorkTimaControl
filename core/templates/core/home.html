@@ -1,12 +1,91 @@
 {% extends "core/base.html" %}
 {% block content %}
-<h1>Панель управления</h1>
-<p>Управляй временем. Контролируй результат.</p>
-<div class="cards">
-<div class="card">Сотрудники<div class="number">{{ employees_count }}</div><p><a class="btn" href="/employees/">Открыть</a></p></div>
-<div class="card">Смены<div class="number">{{ shifts_count }}</div><p><a class="btn" href="/shifts/">Открыть</a></p></div>
-<div class="card">Авансы<div class="number">{{ advances_count }}</div><p><a class="btn" href="/advances/">Открыть</a></p></div>
-<div class="card">Выплаты<div class="number">{{ payments_count }}</div><p><a class="btn" href="/payments/">Открыть</a></p></div>
+<div class="dashboard-heading">
+    <div>
+        <h1>Панель управления</h1>
+        <p>Финансовая сводка и состояние учёта на {{ current_month }}.</p>
+    </div>
+    <a class="btn" href="{% url 'shift_add' %}">+ Добавить смену</a>
 </div>
-<div class="panel"><h2>Зарплата</h2><p>Расчёт заработка, авансов и остатка по каждому сотруднику.</p><a class="btn" href="/payroll/">Открыть расчёт зарплаты</a></div>
+
+<h2>Финансы за всё время</h2>
+<div class="cards">
+    <div class="card">
+        <div class="card-label">Начислено</div>
+        <div class="number">{{ earned_total|floatformat:2 }} ₽</div>
+        <p>Заработок по всем сменам</p>
+    </div>
+    <div class="card">
+        <div class="card-label">Авансы</div>
+        <div class="number">{{ advances_total|floatformat:2 }} ₽</div>
+        <p>Выдано сотрудникам</p>
+    </div>
+    <div class="card">
+        <div class="card-label">Выплачено</div>
+        <div class="number">{{ payments_total|floatformat:2 }} ₽</div>
+        <p>Зарегистрированные выплаты</p>
+    </div>
+    <div class="card card-balance">
+        <div class="card-label">Остаток к выплате</div>
+        <div class="number">{{ debt_total|floatformat:2 }} ₽</div>
+        <p>Начислено минус авансы и выплаты</p>
+    </div>
+</div>
+
+<h2 class="section-title">Текущий месяц</h2>
+<div class="cards">
+    <div class="card">
+        <div class="card-label">Начислено</div>
+        <div class="number">{{ month_earned|floatformat:2 }} ₽</div>
+    </div>
+    <div class="card">
+        <div class="card-label">Авансы</div>
+        <div class="number">{{ month_advances|floatformat:2 }} ₽</div>
+    </div>
+    <div class="card">
+        <div class="card-label">Выплачено</div>
+        <div class="number">{{ month_payments|floatformat:2 }} ₽</div>
+    </div>
+    <div class="card">
+        <div class="card-label">Остаток за месяц</div>
+        <div class="number">{{ month_balance|floatformat:2 }} ₽</div>
+    </div>
+</div>
+
+<h2 class="section-title">Разделы программы</h2>
+<div class="cards">
+    <div class="card">Сотрудники<div class="number">{{ employees_count }}</div><p><a class="btn" href="{% url 'employees' %}">Открыть</a></p></div>
+    <div class="card">Смены<div class="number">{{ shifts_count }}</div><p><a class="btn" href="{% url 'shifts' %}">Открыть</a></p></div>
+    <div class="card">Авансы<div class="number">{{ advances_count }}</div><p><a class="btn" href="{% url 'advances' %}">Открыть</a></p></div>
+    <div class="card">Выплаты<div class="number">{{ payments_count }}</div><p><a class="btn" href="{% url 'payments' %}">Открыть</a></p></div>
+</div>
+
+<div class="panel">
+    <h2>Последние смены</h2>
+    {% if recent_shifts %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Сотрудник</th><th>Дата</th><th>Оплачено</th><th>Начислено</th></tr></thead>
+            <tbody>
+            {% for shift in recent_shifts %}
+                <tr>
+                    <td><a href="{% url 'employee_detail' shift.employee_id %}">{{ shift.employee.name }}</a></td>
+                    <td>{{ shift.work_date|date:"d.m.Y" }}</td>
+                    <td>{{ shift.paid_minutes }} мин.</td>
+                    <td>{{ shift.salary|floatformat:2 }} ₽</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p>Смен пока нет. Добавь первую смену, чтобы здесь появилась статистика.</p>
+    {% endif %}
+</div>
+
+<div class="panel">
+    <h2>Зарплатная ведомость</h2>
+    <p>Подробный расчёт заработка, авансов и остатка по каждому сотруднику.</p>
+    <a class="btn" href="{% url 'payroll' %}">Открыть расчёт зарплаты</a>
+</div>
 {% endblock %}
