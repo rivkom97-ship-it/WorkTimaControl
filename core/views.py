@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
-from django.db.models import Sum
+from django.db import models\nfrom django.db.models import Sum
 from .models import Employee, Shift, Advance, Payment
 from .forms import EmployeeForm, ShiftForm, AdvanceForm, PaymentForm
 
@@ -51,7 +51,23 @@ def home(request):
     })
 
 def employee_list(request):
-    employees = Employee.objects.all().order_by("name")
+    search_query = request.GET.get("q", "").strip()
+    status = request.GET.get("status", "active")
+
+    employees = Employee.objects.all()
+    if search_query:
+        employees = employees.filter(
+            models.Q(name__icontains=search_query)
+            | models.Q(position__icontains=search_query)
+            | models.Q(phone__icontains=search_query)
+        )
+
+    if status == "active":
+        employees = employees.filter(is_active=True)
+    elif status == "archived":
+        employees = employees.filter(is_active=False)
+
+    employees = employees.order_by("name")
 
     for employee in employees:
         earned = Shift.objects.filter(
@@ -69,7 +85,9 @@ def employee_list(request):
         employee.balance = earned - advances - payments
 
     return render(request, "core/employees.html", {
-        "employees": employees
+        "employees": employees,
+        "search_query": search_query,
+        "status": status,
     })
 
 
@@ -212,6 +230,8 @@ def employee_detail(request, employee_id):
     payments = Payment.objects.filter(employee=employee).order_by("-date", "-id")
 
     earned = shifts.aggregate(total=Sum("salary"))["total"] or Decimal("0")
+    paid_minutes_total = shifts.aggregate(total=Sum("paid_minutes"))["total"] or 0
+    shifts_count = shifts.count()
     advance_total = advances.aggregate(total=Sum("amount"))["total"] or Decimal("0")
     payment_total = payments.aggregate(total=Sum("amount"))["total"] or Decimal("0")
 
@@ -221,6 +241,8 @@ def employee_detail(request, employee_id):
         "advances": advances,
         "payments": payments,
         "earned": earned,
+        "paid_hours_total": Decimal(paid_minutes_total) / Decimal("60"),
+        "shifts_count": shifts_count,
         "advance_total": advance_total,
         "payment_total": payment_total,
         "balance": earned - advance_total - payment_total,
