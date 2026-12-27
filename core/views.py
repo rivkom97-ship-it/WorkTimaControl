@@ -287,6 +287,9 @@ def payroll(request):
                 return "'" + value
             return value
 
+        def money(value):
+            return f"{value:.2f}"
+
         for row in rows:
             writer.writerow([
                 safe_spreadsheet_text(row["employee"].name),
