@@ -52,4 +52,7 @@ urlpatterns = [
 
     # Зарплатная ведомость
     path("payroll/", login_required(views.payroll), name="payroll"),
+
+    # Аналитика
+    path("analytics/", login_required(views.analytics), name="analytics"),
 ]

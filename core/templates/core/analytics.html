@@ -1,0 +1,150 @@
+{% extends "core/base.html" %}
+{% block content %}
+<style>
+.analytics-intro{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.analytics-filter{display:flex;align-items:end;gap:10px;flex-wrap:wrap;max-width:none}
+.analytics-filter input{min-width:190px;margin-bottom:0}
+.analytics-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin:18px 0}
+.analytics-card{background:#202d43;padding:19px;border-radius:12px;min-width:0}
+.analytics-card .number{font-size:25px;overflow-wrap:anywhere}
+.analytics-note{font-size:12px;color:#9eabc0;margin-top:8px}
+.trend-row{display:grid;grid-template-columns:minmax(115px,150px) 1fr minmax(100px,145px);gap:12px;align-items:center;margin:15px 0}
+.trend-track{height:13px;background:#101a2b;border-radius:20px;overflow:hidden}
+.trend-fill{height:100%;background:#4779d0;border-radius:20px;min-width:0}
+.trend-value{text-align:right;font-size:13px;font-weight:bold}
+.delta-up{color:#7ee0a4}.delta-down{color:#ffb1a7}
+@media(max-width:600px){.trend-row{grid-template-columns:1fr auto;gap:7px}.trend-track{grid-column:1 / -1;grid-row:2}.trend-value{grid-column:2;grid-row:1}}
+</style>
+
+<div class="analytics-intro">
+    <div>
+        <h1>Аналитика компании</h1>
+        <p>Начисления, выплаты, рабочее время и динамика за последние шесть месяцев.</p>
+    </div>
+    <form method="get" class="analytics-filter">
+        <div>
+            <label for="analytics-month">Период</label>
+            <input id="analytics-month" type="month" name="month" value="{{ month }}">
+        </div>
+        <button type="submit">Показать</button>
+    </form>
+</div>
+
+<h2>{{ month_label }}</h2>
+<div class="analytics-cards">
+    <div class="analytics-card">
+        <div class="card-label">Начислено сотрудникам</div>
+        <div class="number">{{ totals.earned|floatformat:2 }} ₽</div>
+        <div class="analytics-note">Фонд оплаты труда за месяц</div>
+    </div>
+    <div class="analytics-card">
+        <div class="card-label">Денежные выплаты</div>
+        <div class="number">{{ totals.cash_out|floatformat:2 }} ₽</div>
+        <div class="analytics-note">Авансы + отдельные выплаты</div>
+    </div>
+    <div class="analytics-card">
+        <div class="card-label">Оплаченные часы</div>
+        <div class="number">{{ totals.paid_hours|floatformat:1 }}</div>
+        <div class="analytics-note">За {{ totals.shifts_count }} смен</div>
+    </div>
+    <div class="analytics-card">
+        <div class="card-label">Остаток к выплате</div>
+        <div class="number {% if totals.closing_balance < 0 %}negative{% else %}positive{% endif %}">{{ totals.closing_balance|floatformat:2 }} ₽</div>
+        <div class="analytics-note">С учётом долга на начало месяца</div>
+    </div>
+</div>
+
+<div class="panel">
+    <h2>Сравнение с предыдущим месяцем</h2>
+    <div class="analytics-cards">
+        <div class="analytics-card">
+            <div class="card-label">Начисления</div>
+            <div class="number">{{ earned_change|floatformat:2 }} ₽</div>
+            <div class="analytics-note">Предыдущий месяц: {{ previous.earned|floatformat:2 }} ₽</div>
+        </div>
+        <div class="analytics-card">
+            <div class="card-label">Оплаченные часы</div>
+            <div class="number">{{ totals.paid_hours|floatformat:1 }}</div>
+            <div class="analytics-note">Предыдущий месяц: {{ previous.paid_hours|floatformat:1 }} ч</div>
+        </div>
+        <div class="analytics-card">
+            <div class="card-label">Денежные выплаты</div>
+            <div class="number">{{ totals.cash_out|floatformat:2 }} ₽</div>
+            <div class="analytics-note">Предыдущий месяц: {{ previous.cash_out|floatformat:2 }} ₽</div>
+        </div>
+        <div class="analytics-card">
+            <div class="card-label">Количество смен</div>
+            <div class="number">{{ totals.shifts_count }}</div>
+            <div class="analytics-note">Предыдущий месяц: {{ previous.shifts_count }}</div>
+        </div>
+    </div>
+    <p class="muted">В карточке начислений показана разница: текущий месяц минус предыдущий.</p>
+</div>
+
+<div class="panel">
+    <h2>Динамика начислений за 6 месяцев</h2>
+    {% for item in trend %}
+    <div class="trend-row">
+        <div>{{ item.label }}</div>
+        <div class="trend-track"><div class="trend-fill" style="width: {{ item.bar_width }}%;"></div></div>
+        <div class="trend-value">{{ item.earned|floatformat:2 }} ₽</div>
+    </div>
+    {% endfor %}
+    <p class="muted">Под полосой отображается сумма начислений по всем сменам за месяц.</p>
+</div>
+
+<div class="panel">
+    <h2>Статистика по сотрудникам</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Сотрудник</th>
+                    <th>Смен</th>
+                    <th>Часы</th>
+                    <th>Начислено</th>
+                    <th>Авансы</th>
+                    <th>Выплаты</th>
+                    <th>Остаток на конец</th>
+                    <th>К прошлому месяцу</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in employees %}
+                <tr>
+                    <td><a href="{% url 'employee_detail' row.employee.id %}">{{ row.employee.name }}</a><br><span class="muted">{{ row.employee.position|default:"Должность не указана" }}</span></td>
+                    <td>{{ row.shifts_count }}</td>
+                    <td>{{ row.paid_hours|floatformat:1 }}</td>
+                    <td>{{ row.earned|floatformat:2 }} ₽</td>
+                    <td>{{ row.advances|floatformat:2 }} ₽</td>
+                    <td>{{ row.payments|floatformat:2 }} ₽</td>
+                    <td class="{% if row.closing_balance < 0 %}negative{% else %}positive{% endif %}">{{ row.closing_balance|floatformat:2 }} ₽</td>
+                    <td>
+                        {% if row.earned_change > 0 %}
+                            <span class="delta-up">+{{ row.earned_change|floatformat:2 }} ₽</span>
+                        {% elif row.earned_change < 0 %}
+                            <span class="delta-down">{{ row.earned_change|floatformat:2 }} ₽</span>
+                        {% else %}
+                            0.00 ₽
+                        {% endif %}
+                        {% if row.earned_change_percent is not None %}
+                            <br><span class="muted">{{ row.earned_change_percent|floatformat:1 }}%</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="8">Сотрудников пока нет.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="muted">В список включены действующие и архивные сотрудники. Остаток учитывает все операции до конца выбранного месяца.</p>
+</div>
+
+<div class="panel">
+    <h2>Как читать расходы и выплаты</h2>
+    <p><strong>Начислено</strong> — стоимость отработанного времени и фонд оплаты труда за выбранный месяц.</p>
+    <p><strong>Денежные выплаты</strong> — авансы плюс отдельные выплаты. Они показывают фактическое движение денег и не прибавляются повторно к начислениям.</p>
+    <p><strong>Остаток к выплате</strong> — накопленный долг компании сотрудникам после учёта начислений, авансов и выплат.</p>
+</div>
+{% endblock %}

@@ -9,6 +9,7 @@ class Employee(models.Model):
         decimal_places=2
     )
     phone = models.CharField("Телефон", max_length=30, blank=True)
+    position = models.CharField("Должность", max_length=100, blank=True)
     is_active = models.BooleanField("Работает", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
