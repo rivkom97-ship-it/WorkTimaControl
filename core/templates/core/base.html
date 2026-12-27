@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorkTimeControl</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:#edf1fa;font-family:Arial,sans-serif}
+header{background:#192235;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+header a{color:#fff;text-decoration:none;font-weight:bold;font-size:20px}
+nav{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+nav a,.btn{background:#293852;color:white;text-decoration:none;padding:11px 15px;border-radius:9px;display:inline-block;border:0;cursor:pointer;font-size:14px}
+nav a:hover,.btn:hover{background:#4165a0}
+.container{max-width:1100px;margin:30px auto;padding:0 18px}
+.panel{background:#192235;padding:22px;border-radius:14px;margin:15px 0}
+h1{font-size:27px}
+h2{font-size:20px}
+p{color:#b9c5d8}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}
+.card{background:#202d43;padding:22px;border-radius:12px}
+.number{font-size:30px;font-weight:bold;margin-top:12px}
+input,select{width:100%;padding:12px;margin:7px 0 16px;border-radius:8px;border:1px solid #46546d;background:#101a2b;color:white}
+label{display:block;color:#cbd5e5}
+button{background:#4779d0;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:13px;border-bottom:1px solid #344057}
+th{color:#9fb6da}
+.table-wrap{overflow-x:auto}
+.messages{background:#244b3b;padding:12px;border-radius:8px;margin:10px 0}
+form{max-width:600px}
+.muted{color:#9eabc0}
+.positive{color:#7ee0a4}
+.negative{color:#ffb1a7}
+.user-info{color:#b9c5d8;font-size:13px;padding:8px}
+.logout-form{display:inline;margin:0}
+.logout-button{background:#713c49;padding:11px 15px;border-radius:9px}
+.logout-button:hover{background:#a3485b}
+@media(max-width:600px){
+header{align-items:flex-start}
+nav{width:100%}
+nav a{font-size:13px;padding:9px}
+}
+</style>
+</head>
+<body>
+
+<header>
+<a href="/">WorkTimeControl</a>
+
+<nav>
+<a href="/employees/">Сотрудники</a>
+<a href="/shifts/">Смены</a>
+<a href="/advances/">Авансы</a>
+<a href="/payments/">Выплаты</a>
+<a href="/payroll/">Зарплата</a>
+
+{% if request.user.is_authenticated %}
+<span class="user-info">
+{{ request.user.username }}
+</span>
+
+<form method="post" action="{% url 'logout' %}" class="logout-form">
+{% csrf_token %}
+<button type="submit" class="logout-button">Выйти</button>
+</form>
+{% endif %}
+</nav>
+</header>
+
+<div class="container">
+{% if messages %}
+    {% for message in messages %}
+        <div class="messages">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+{% block content %}{% endblock %}
+</div>
+
+</body>
+</html>

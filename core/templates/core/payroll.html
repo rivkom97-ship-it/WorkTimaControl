@@ -1,0 +1,52 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Расчёт зарплаты</h1>
+
+<div class="panel">
+<form method="get">
+<label>Выбери месяц</label>
+<input type="month" name="month" value="{{ month }}">
+<button type="submit">Показать</button>
+</form>
+</div>
+
+<div class="panel table-wrap">
+<table>
+<tr>
+<th>Сотрудник</th>
+<th>Смен</th>
+<th>Остаток на начало</th>
+<th>Начислено</th>
+<th>Авансы</th>
+<th>Выплаты</th>
+<th>Остаток на конец</th>
+</tr>
+
+{% for r in rows %}
+<tr>
+<td>{{ r.employee.name }}</td>
+<td>{{ r.shifts_count }}</td>
+<td>{{ r.opening_balance|floatformat:2 }} ₽</td>
+<td>{{ r.earned|floatformat:2 }} ₽</td>
+<td>{{ r.advances|floatformat:2 }} ₽</td>
+<td>{{ r.payments|floatformat:2 }} ₽</td>
+<td>
+{% if r.closing_balance < 0 %}
+<span class="negative">{{ r.closing_balance|floatformat:2 }} ₽</span>
+{% else %}
+<span class="positive">{{ r.closing_balance|floatformat:2 }} ₽</span>
+{% endif %}
+</td>
+</tr>
+{% empty %}
+<tr><td colspan="7">Сотрудников пока нет.</td></tr>
+{% endfor %}
+</table>
+</div>
+
+<div class="panel">
+<h2>Как рассчитывается остаток</h2>
+<p>Остаток на начало + начисления за месяц − авансы − выплаты = остаток на конец.</p>
+<p class="muted">Положительный остаток — компания ещё должна сотруднику. Отрицательный — сотрудник получил больше начисленного.</p>
+</div>
+{% endblock %}

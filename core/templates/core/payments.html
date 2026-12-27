@@ -1,0 +1,8 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Выплаты</h1><p><a class="btn" href="/payments/add/">+ Добавить выплату</a></p>
+<div class="panel table-wrap"><table><tr><th>Дата</th><th>Сотрудник</th><th>Сумма</th><th>Комментарий</th></tr>
+{% for r in records %}<tr><td>{{ r.date|date:"d.m.Y" }}</td><td>{{ r.employee.name }}</td><td>{{ r.amount }} ₽</td><td>{{ r.comment|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="4">Выплат пока нет.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

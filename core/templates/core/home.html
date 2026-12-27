@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Панель управления</h1>
+<p>Управляй временем. Контролируй результат.</p>
+<div class="cards">
+<div class="card">Сотрудники<div class="number">{{ employees_count }}</div><p><a class="btn" href="/employees/">Открыть</a></p></div>
+<div class="card">Смены<div class="number">{{ shifts_count }}</div><p><a class="btn" href="/shifts/">Открыть</a></p></div>
+<div class="card">Авансы<div class="number">{{ advances_count }}</div><p><a class="btn" href="/advances/">Открыть</a></p></div>
+<div class="card">Выплаты<div class="number">{{ payments_count }}</div><p><a class="btn" href="/payments/">Открыть</a></p></div>
+</div>
+<div class="panel"><h2>Зарплата</h2><p>Расчёт заработка, авансов и остатка по каждому сотруднику.</p><a class="btn" href="/payroll/">Открыть расчёт зарплаты</a></div>
+{% endblock %}

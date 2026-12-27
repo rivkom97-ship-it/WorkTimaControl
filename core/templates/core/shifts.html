@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block content %}
+<h1>Смены</h1><p><a class="btn" href="/shifts/add/">+ Добавить смену</a></p>
+<div class="panel table-wrap"><table>
+<tr><th>Дата</th><th>Сотрудник</th><th>Время</th><th>Обед</th><th>Оплачено</th><th>Ставка</th><th>Заработок</th></tr>
+{% for s in shifts %}
+<tr><td>{{ s.work_date|date:"d.m.Y" }}</td><td>{{ s.employee.name }}</td>
+<td>{{ s.start_time|time:"H:i" }}–{{ s.end_time|time:"H:i" }}</td>
+<td>{{ s.lunch_minutes }} мин.</td><td>{{ s.paid_minutes }} мин.</td>
+<td>{{ s.hourly_rate }} ₽</td><td>{{ s.salary }} ₽</td></tr>
+{% empty %}<tr><td colspan="7">Смен пока нет. Нажми «Добавить смену».</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

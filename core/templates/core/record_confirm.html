@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="panel">
+<h1>Удалить запись?</h1>
+<p>Сотрудник: <strong>{{ employee.name }}</strong></p>
+<p>Запись: {{ record }}</p>
+<p class="negative">После удаления остаток сотрудника будет автоматически пересчитан.</p>
+<form method="post">
+{% csrf_token %}
+<button type="submit">Да, удалить</button>
+<a class="btn" href="/employees/{{ employee.id }}/">Отмена</a>
+</form>
+</div>
+{% endblock %}
