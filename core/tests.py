@@ -55,3 +55,56 @@ class DashboardTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["debt_total"], Decimal("0"))
+
+
+
+class EmployeeDirectoryTests(TestCase):
+    def setUp(self):
+        user = User.objects.create_user(username="directory-user", password="test-password")
+        self.client.force_login(user)
+        self.worker = Employee.objects.create(
+            name="Иван Петров",
+            position="Сварщик",
+            hourly_rate=Decimal("650.00"),
+            phone="+79990000000",
+        )
+        self.archived_worker = Employee.objects.create(
+            name="Пётр Иванов",
+            position="Монтажник",
+            hourly_rate=Decimal("600.00"),
+            is_active=False,
+        )
+
+    def test_employee_search_finds_position(self):
+        response = self.client.get(reverse("employees"), {"q": "Сварщик", "status": "all"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Иван Петров")
+        self.assertNotContains(response, "Пётр Иванов")
+
+    def test_employee_status_filter_shows_archive(self):
+        response = self.client.get(reverse("employees"), {"status": "archived"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Пётр Иванов")
+        self.assertNotContains(response, "Иван Петров")
+
+    def test_employee_detail_shows_work_statistics(self):
+        Shift.objects.create(
+            employee=self.worker,
+            work_date=date(2026, 12, 20),
+            start_time=time(9, 0),
+            end_time=time(18, 0),
+            duration_minutes=540,
+            lunch_minutes=60,
+            paid_minutes=480,
+            hourly_rate=Decimal("650.00"),
+            salary=Decimal("5200.00"),
+        )
+
+        response = self.client.get(reverse("employee_detail", args=[self.worker.id]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["shifts_count"], 1)
+        self.assertEqual(response.context["paid_hours_total"], Decimal("8"))
+        self.assertContains(response, "Сварщик")
