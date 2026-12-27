@@ -5,7 +5,7 @@ from .models import Employee, Shift, Advance, Payment
 class EmployeeForm(forms.ModelForm):
     class Meta:
         model = Employee
-        fields = ["name", "hourly_rate", "phone", "is_active"]
+        fields = ["name", "position", "hourly_rate", "phone", "is_active"]
 
 
 class ShiftForm(forms.ModelForm):
