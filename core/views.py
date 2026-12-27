@@ -3,7 +3,8 @@ from datetime import datetime, timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
-from django.db import models\nfrom django.db.models import Sum
+from django.db import models
+from django.db.models import Sum
 from .models import Employee, Shift, Advance, Payment
 from .forms import EmployeeForm, ShiftForm, AdvanceForm, PaymentForm
 
