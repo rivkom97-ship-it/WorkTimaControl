@@ -1,5 +1,7 @@
+import csv
 from decimal import Decimal
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
@@ -50,6 +52,7 @@ def home(request):
         )[:5],
         "current_month": today.strftime("%m.%Y"),
     })
+
 
 def employee_list(request):
     search_query = request.GET.get("q", "").strip()
@@ -195,32 +198,123 @@ def payroll(request):
         year, month_num = map(int, month.split("-"))
         if not 1 <= month_num <= 12:
             raise ValueError
+        month_start = date(year, month_num, 1)
     except (ValueError, TypeError):
         year, month_num = today.year, today.month
         month = today.strftime("%Y-%m")
+        month_start = date(year, month_num, 1)
+
+    if month_num == 12:
+        next_month_start = date(year + 1, 1, 1)
+    else:
+        next_month_start = date(year, month_num + 1, 1)
 
     rows = []
+    totals = {
+        "shifts_count": 0,
+        "opening_balance": Decimal("0"),
+        "earned": Decimal("0"),
+        "advances": Decimal("0"),
+        "payments": Decimal("0"),
+        "closing_balance": Decimal("0"),
+    }
+
     for employee in Employee.objects.all().order_by("name"):
+        previous_earned = Shift.objects.filter(
+            employee=employee, work_date__lt=month_start
+        ).aggregate(total=Sum("salary"))["total"] or Decimal("0")
+        previous_advances = Advance.objects.filter(
+            employee=employee, date__lt=month_start
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0")
+        previous_payments = Payment.objects.filter(
+            employee=employee, date__lt=month_start
+        ).aggregate(total=Sum("amount"))["total"] or Decimal("0")
+        opening_balance = previous_earned - previous_advances - previous_payments
+
         shifts = Shift.objects.filter(
-            employee=employee, work_date__year=year, work_date__month=month_num
+            employee=employee,
+            work_date__gte=month_start,
+            work_date__lt=next_month_start,
         )
         advances = Advance.objects.filter(
-            employee=employee, date__year=year, date__month=month_num
+            employee=employee,
+            date__gte=month_start,
+            date__lt=next_month_start,
         ).aggregate(total=Sum("amount"))["total"] or Decimal("0")
         payments = Payment.objects.filter(
-            employee=employee, date__year=year, date__month=month_num
+            employee=employee,
+            date__gte=month_start,
+            date__lt=next_month_start,
         ).aggregate(total=Sum("amount"))["total"] or Decimal("0")
         earned = shifts.aggregate(total=Sum("salary"))["total"] or Decimal("0")
-        rows.append({
+        closing_balance = opening_balance + earned - advances - payments
+
+        row = {
             "employee": employee,
             "shifts_count": shifts.count(),
+            "opening_balance": opening_balance,
             "earned": earned,
             "advances": advances,
             "payments": payments,
-            "balance": earned - advances - payments,
-        })
+            "closing_balance": closing_balance,
+        }
+        rows.append(row)
 
-    return render(request, "core/payroll.html", {"rows": rows, "month": month})
+        for key in totals:
+            totals[key] += row[key]
+
+    if request.GET.get("export") == "csv":
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = (
+            f'attachment; filename="worktimecontrol-payroll-{year}-{month_num:02d}.csv"'
+        )
+        response.write("\ufeff")
+        writer = csv.writer(response, delimiter=";")
+        writer.writerow([
+            "Сотрудник",
+            "Должность",
+            "Смен",
+            "Остаток на начало, ₽",
+            "Начислено, ₽",
+            "Авансы, ₽",
+            "Выплаты, ₽",
+            "Остаток на конец, ₽",
+        ])
+
+        def safe_spreadsheet_text(value):
+            value = str(value or "")
+            if value.startswith(("=", "+", "-", "@", "\t", "\r")):
+                return "'" + value
+            return value
+
+        for row in rows:
+            writer.writerow([
+                safe_spreadsheet_text(row["employee"].name),
+                safe_spreadsheet_text(row["employee"].position),
+                row["shifts_count"],
+                row["opening_balance"],
+                row["earned"],
+                row["advances"],
+                row["payments"],
+                row["closing_balance"],
+            ])
+        writer.writerow([
+            "ИТОГО",
+            "",
+            totals["shifts_count"],
+            totals["opening_balance"],
+            totals["earned"],
+            totals["advances"],
+            totals["payments"],
+            totals["closing_balance"],
+        ])
+        return response
+
+    return render(request, "core/payroll.html", {
+        "rows": rows,
+        "month": month,
+        "totals": totals,
+    })
 
 
 def employee_detail(request, employee_id):
@@ -275,7 +369,7 @@ def shift_edit(request, record_id):
             shift.paid_minutes = duration - lunch
             # Сохраняем ставку, которая была у смены до редактирования
             shift.salary = (
-                Decimal(shift.paid_minutes) / Decimal(60) * shift.hourly_rate
+                Decimal(shift.paid_minutes) / Decimal("60") * shift.hourly_rate
             ).quantize(Decimal("0.01"))
             shift.save()
             messages.success(request, "Смена обновлена!")
