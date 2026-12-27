@@ -1,23 +1,47 @@
 {% extends "core/base.html" %}
 {% block content %}
 <h1>Сотрудники</h1>
-<p><a class="btn" href="/employees/add/">+ Добавить сотрудника</a></p>
+<p><a class="btn" href="{% url 'employee_add' %}">+ Добавить сотрудника</a></p>
+
+<div class="panel">
+    <h2>Поиск и фильтры</h2>
+    <form method="get" class="filter-form">
+        <div>
+            <label for="id_q">Поиск по ФИО, должности или телефону</label>
+            <input id="id_q" type="search" name="q" value="{{ search_query }}" placeholder="Например, сварщик или Иванов">
+        </div>
+        <div>
+            <label for="id_status">Статус сотрудников</label>
+            <select id="id_status" name="status">
+                <option value="active" {% if status == "active" %}selected{% endif %}>Работающие</option>
+                <option value="archived" {% if status == "archived" %}selected{% endif %}>Архив</option>
+                <option value="all" {% if status == "all" %}selected{% endif %}>Все</option>
+            </select>
+        </div>
+        <button type="submit">Применить</button>
+        <a class="btn" href="{% url 'employees' %}">Сбросить</a>
+    </form>
+</div>
 
 <div class="panel table-wrap">
 <table>
+<thead>
 <tr>
-<th>Имя</th>
+<th>ФИО</th>
+<th>Должность</th>
 <th>Ставка в час</th>
 <th>Телефон</th>
 <th>Статус</th>
 <th>Остаток к выплате</th>
 <th>Действия</th>
 </tr>
-
+</thead>
+<tbody>
 {% for e in employees %}
 <tr>
 <td>{{ e.name }}</td>
-<td>{{ e.hourly_rate }} ₽</td>
+<td>{{ e.position|default:"—" }}</td>
+<td>{{ e.hourly_rate|floatformat:2 }} ₽</td>
 <td>{{ e.phone|default:"—" }}</td>
 <td>{% if e.is_active %}Работает{% else %}В архиве{% endif %}</td>
 <td>
@@ -28,18 +52,19 @@
 {% endif %}
 </td>
 <td>
-<a class="btn" href="/employees/{{ e.id }}/">Карточка</a>
-<a class="btn" href="/employees/{{ e.id }}/edit/">Изменить</a>
+<a class="btn" href="{% url 'employee_detail' e.id %}">Карточка</a>
+<a class="btn" href="{% url 'employee_edit' e.id %}">Изменить</a>
 {% if e.is_active %}
-<a class="btn" href="/employees/{{ e.id }}/archive/">В архив</a>
+<a class="btn" href="{% url 'employee_archive' e.id %}">В архив</a>
 {% else %}
-<a class="btn" href="/employees/{{ e.id }}/restore/">Вернуть</a>
+<a class="btn" href="{% url 'employee_restore' e.id %}">Вернуть</a>
 {% endif %}
 </td>
 </tr>
 {% empty %}
-<tr><td colspan="6">Сотрудников пока нет.</td></tr>
+<tr><td colspan="7">Сотрудники по заданным условиям не найдены.</td></tr>
 {% endfor %}
+</tbody>
 </table>
 </div>
 {% endblock %}
