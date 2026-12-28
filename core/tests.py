@@ -292,3 +292,68 @@ class AnalyticsTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("login"), response.url)
+
+class ShiftCalculationTests(TestCase):
+    def setUp(self):
+        user = User.objects.create_user(
+            username="shift-user",
+            password="test-password",
+        )
+        self.client.force_login(user)
+        self.employee = Employee.objects.create(
+            name="Тестовый сварщик",
+            hourly_rate=Decimal("600.00"),
+        )
+
+    def add_shift(self, start_time, end_time, lunch_minutes):
+        return self.client.post(
+            reverse("shift_add"),
+            {
+                "employee": self.employee.id,
+                "work_date": "2026-12-20",
+                "start_time": start_time,
+                "end_time": end_time,
+                "lunch_minutes": lunch_minutes,
+            },
+        )
+
+    def test_shift_salary_is_calculated_after_lunch_deduction(self):
+        response = self.add_shift("09:00", "17:00", 60)
+
+        self.assertEqual(response.status_code, 302)
+        shift = Shift.objects.get(employee=self.employee)
+        self.assertEqual(shift.duration_minutes, 480)
+        self.assertEqual(shift.lunch_minutes, 60)
+        self.assertEqual(shift.paid_minutes, 420)
+        self.assertEqual(shift.hourly_rate, Decimal("600.00"))
+        self.assertEqual(shift.salary, Decimal("4200.00"))
+
+    def test_overnight_shift_is_calculated_across_midnight(self):
+        response = self.add_shift("22:00", "06:00", 30)
+
+        self.assertEqual(response.status_code, 302)
+        shift = Shift.objects.get(employee=self.employee)
+        self.assertEqual(shift.duration_minutes, 480)
+        self.assertEqual(shift.paid_minutes, 450)
+        self.assertEqual(shift.salary, Decimal("4500.00"))
+
+    def test_lunch_cannot_equal_or_exceed_shift_duration(self):
+        response = self.add_shift("09:00", "17:00", 480)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Shift.objects.count(), 0)
+        self.assertContains(
+            response,
+            "Обед не может быть равен или больше длительности смены.",
+        )
+
+    def test_shift_uses_employee_hourly_rate_at_creation(self):
+        self.employee.hourly_rate = Decimal("750.00")
+        self.employee.save(update_fields=["hourly_rate"])
+
+        response = self.add_shift("09:00", "17:00", 60)
+
+        self.assertEqual(response.status_code, 302)
+        shift = Shift.objects.get(employee=self.employee)
+        self.assertEqual(shift.hourly_rate, Decimal("750.00"))
+        self.assertEqual(shift.salary, Decimal("5250.00"))
